@@ -1,0 +1,24 @@
+test_cli (test_gate.GateTests.test_cli) ... ok
+test_cli_env (test_gate.GateTests.test_cli_env) ... ok
+test_default (test_gate.GateTests.test_default) ... ok
+test_environment (test_gate.GateTests.test_environment) ... ok
+test_modes (test_gate.GateTests.test_modes) ... ok
+test_orders (test_gate.GateTests.test_orders) ... ok
+test_unrelated_environment (test_gate.GateTests.test_unrelated_environment) ... ok
+test_bad_evidence (test_replay.ReplayTests.test_bad_evidence) ... ok
+test_duplicates (test_replay.ReplayTests.test_duplicates) ... ok
+test_env (test_replay.ReplayTests.test_env) ... ok
+test_future (test_replay.ReplayTests.test_future) ... ok
+test_hash (test_replay.ReplayTests.test_hash) ... ok
+test_key_order (test_replay.ReplayTests.test_key_order) ... ok
+test_missing_evidence (test_replay.ReplayTests.test_missing_evidence) ... ok
+test_repeat_100 (test_replay.ReplayTests.test_repeat_100) ... ok
+test_schema (test_replay.ReplayTests.test_schema) ... ok
+test_stale (test_replay.ReplayTests.test_stale) ... ok
+test_subprocess_hash_seeds (test_replay.ReplayTests.test_subprocess_hash_seeds) ... ok
+test_veto (test_replay.ReplayTests.test_veto) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 5.697s
+
+OK
