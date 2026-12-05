@@ -14,6 +14,7 @@ import h1
 from gate import verify
 from replay import canonical,digest
 from deploy_vm import BASE, RC2_SHA, FLAGS, need, pin, sha, load, write
+from trusted_tools import openssl as openssl_bin
 
 VERSION='RC2-DEPLOY-WITNESS-1'
 REQ=VERSION+'-request'; RECEIPT=VERSION+'-receipt'; MAX_EVENTS=100
@@ -27,7 +28,7 @@ def keygen(directory):
     verify();p=Path(directory);need(not p.exists() and not p.is_symlink(),'KEY_DIRECTORY_EXISTS');p.mkdir(mode=0o700);os.chmod(p,0o700)
     fd=os.open(p/'private.pem',os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600);os.close(fd)
     def openssl(args):
-        subprocess.run(['/usr/bin/openssl',*args],env={'PATH':'/usr/bin:/bin','LANG':'C'},check=True,timeout=30,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        subprocess.run([openssl_bin(),*args],env={'PATH':'/usr/bin:/bin','LANG':'C'},check=True,timeout=30,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     openssl(['genpkey','-algorithm','ED25519','-out',str(p/'private.pem')]);os.chmod(p/'private.pem',0o600)
     openssl(['pkey','-in',str(p/'private.pem'),'-pubout','-out',str(p/'public.pem')]);os.chmod(p/'public.pem',0o644)
     return {'public_key_pin':sha(p/'public.pem'),'private_key_exported':False}
@@ -36,7 +37,7 @@ def private_key(path):
     p=Path(path);private_dir(p.parent);s=p.lstat();need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_uid==os.getuid() and s.st_mode&0o077==0,'PRIVATE_KEY_PERMISSIONS');return p
 
 def der(path):
-    sha(path);a=subprocess.run(['/usr/bin/openssl','pkey','-pubin','-in',str(path),'-outform','DER'],env={'PATH':'/usr/bin:/bin','LANG':'C'},capture_output=True,timeout=10,check=False)
+    sha(path);a=subprocess.run([openssl_bin(),'pkey','-pubin','-in',str(path),'-outform','DER'],env={'PATH':'/usr/bin:/bin','LANG':'C'},capture_output=True,timeout=10,check=False)
     need(a.returncode==0 and len(a.stdout)==44 and a.stdout.startswith(bytes.fromhex('302a300506032b6570032100')),'ED25519_PUBLIC_KEY');return a.stdout
 
 def root(operator,witness,operator_pin,witness_pin):

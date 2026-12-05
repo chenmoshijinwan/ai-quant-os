@@ -8,6 +8,7 @@ import experiment_engine as x
 import data_lake as dl
 import portfolio_sim as ps
 import model_gateway as mg
+from trusted_tools import requires_linux_isolation
 
 
 class ExperimentTests(unittest.TestCase):
@@ -66,6 +67,7 @@ class ExperimentTests(unittest.TestCase):
     def test_determinism(self): self.assertEqual(self.paths['random'],x.run_path(self.market,1,'random'))
     def test_snapshot_copy(self):
         a=self.market.snapshot(dl.DAYS[0]+'T01:30:00Z'); pin=a['pin']; a['pin']='bad'; self.assertEqual(self.market.snapshot(dl.DAYS[0]+'T01:30:00Z')['pin'],pin)
+    @requires_linux_isolation
     def test_isolated_mock(self):
         d=dl.DAYS[2]; e='DEMO_A'; a=x.research(self.market,d,e,'multi',1); b=x.research(self.market,d,e,'multi',1,isolated=True)
         self.assertEqual(a['reports'],b['reports']); self.assertEqual(a['stance'],b['stance']); self.assertEqual(b['completed_calls'],3)

@@ -13,6 +13,7 @@ import rc1
 import pit
 from unittest.mock import patch
 from h2_anchor import Anchor
+from trusted_tools import openssl as openssl_bin
 
 NOW = '2026-12-02T00:01:00Z'
 EARLY = '2026-12-02T00:00:00Z'
@@ -27,8 +28,8 @@ class TrustTests(unittest.TestCase):
         cls.keys = Path(cls.tmp.name); cls.private = {}; cls.public = {}; cls.pins = {}
         for role in h2.ROLES:
             p = cls.keys/(role+'.pem'); q = cls.keys/(role+'.pub')
-            subprocess.run(['/usr/bin/openssl','genpkey','-algorithm','ED25519','-out',str(p)],check=True)
-            subprocess.run(['/usr/bin/openssl','pkey','-in',str(p),'-pubout','-out',str(q)],check=True)
+            subprocess.run([openssl_bin(),'genpkey','-algorithm','ED25519','-out',str(p)],check=True)
+            subprocess.run([openssl_bin(),'pkey','-in',str(p),'-pubout','-out',str(q)],check=True)
             cls.private[role]=p; cls.public[role]=q; cls.pins[role]=h1.sha(q.read_bytes())
         cls.root_pin=digest(cls.pins)
 

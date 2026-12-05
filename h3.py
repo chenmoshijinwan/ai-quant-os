@@ -14,6 +14,7 @@ from replay import canonical, digest, unique, integer
 from pit import timestamp
 import h1
 import h2
+from trusted_tools import openssl as openssl_bin
 
 BASE = '518c873e69405ec34a69b312dc289e67618babff'
 ROLES = ('operator', 'witness', 'clock')
@@ -69,7 +70,7 @@ def signatures(kind, body, sigs, pins, keys, quorum=None):
         # Pin canonical DER fingerprint too, preventing PEM formatting aliases.
         raw=read_file(keys[pin],4096)
         require(h1.sha(raw)==pin,'KEY_PIN')
-        p=subprocess.run(['/usr/bin/openssl','pkey','-pubin','-outform','DER'],input=raw,capture_output=True,
+        p=subprocess.run([openssl_bin(),'pkey','-pubin','-outform','DER'],input=raw,capture_output=True,
                          env={'PATH':'/usr/bin:/bin','LANG':'C'},timeout=5)
         require(p.returncode==0 and len(p.stdout)==44 and p.stdout.startswith(bytes.fromhex('302a300506032b6570032100')),'KEY_TYPE')
         env=dict(payload=body,signature=sig)
@@ -82,7 +83,7 @@ def check_keys(pins, keys):
     for pin in pins:
         require(pin in keys,'KEY_MISSING'); raw=read_file(keys[pin],4096)
         require(h1.sha(raw)==pin,'KEY_PIN')
-        p=subprocess.run(['/usr/bin/openssl','pkey','-pubin','-outform','DER'],input=raw,capture_output=True,
+        p=subprocess.run([openssl_bin(),'pkey','-pubin','-outform','DER'],input=raw,capture_output=True,
                          env={'PATH':'/usr/bin:/bin','LANG':'C'},timeout=5)
         require(p.returncode==0 and len(p.stdout)==44 and p.stdout.startswith(bytes.fromhex('302a300506032b6570032100')),'KEY_TYPE')
         fingerprints.append(h1.sha(p.stdout))

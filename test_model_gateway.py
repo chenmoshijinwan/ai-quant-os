@@ -7,8 +7,10 @@ from replay import canonical, digest
 import data_lake as dl
 import portfolio_sim as ps
 import model_gateway as g
+from trusted_tools import requires_linux_isolation
 
 
+@requires_linux_isolation
 class GatewayTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -57,7 +57,8 @@ def verify_pin(path,expected):
     need(pin(expected) and sha(path)==expected,'FILE_PIN');return str(Path(path).resolve())
 
 def path_arg(path):
-    p=str(Path(path).absolute());need(not any(c in p for c in ',\n\r\x00'),'QEMU_PATH');return p
+    # Resolve symlinked parents (macOS /var -> /private/var) so alias detection compares real paths.
+    p=str(Path(path).resolve(strict=False));need(not any(c in p for c in ',\n\r\x00'),'QEMU_PATH');return p
 
 def mac_host():
     need(sys.platform=='darwin' and platform.machine()=='arm64' and os.geteuid()!=0,'MAC_ARM64_NONROOT_REQUIRED')

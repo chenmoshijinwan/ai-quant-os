@@ -4,6 +4,7 @@ from unittest.mock import patch
 import rc2_release as r
 from gate import Denied
 from replay import canonical,digest
+from trusted_tools import openssl as openssl_bin
 
 class ReleaseTests(unittest.TestCase):
     def setUp(self):
@@ -47,7 +48,7 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(Denied):r.read(p)
     def test_release_signature(self):
         key=self.p/'key';pub=self.p/'pub';p=self.p/'archive';files={'x':b'abc'};r.build(p,files)
-        subprocess.run(['/usr/bin/openssl','genpkey','-algorithm','ED25519','-out',str(key)],check=True,capture_output=True);subprocess.run(['/usr/bin/openssl','pkey','-in',str(key),'-pubout','-out',str(pub)],check=True,capture_output=True)
+        subprocess.run([openssl_bin(),'genpkey','-algorithm','ED25519','-out',str(key)],check=True,capture_output=True);subprocess.run([openssl_bin(),'pkey','-in',str(key),'-pubout','-out',str(pub)],check=True,capture_output=True)
         e=r.h1.sign(r.KIND,r.manifest(files),key);kp=r.sha(pub.read_bytes());self.assertEqual(r.verify_release(p,e,pub,digest(e),kp)['files'],1)
         bad=self.p/'bad';r.build(bad,{'x':b'def'})
         with self.assertRaises(Denied):r.verify_release(bad,e,pub,digest(e),kp)

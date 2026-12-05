@@ -9,6 +9,7 @@ from gate import Denied
 from replay import canonical,digest
 import h1
 import h3
+from trusted_tools import openssl as openssl_bin
 
 NOW='2026-12-02T06:00:00Z'
 
@@ -17,8 +18,8 @@ def generate(directory,names):
     public={}; private={}; pins={}
     for role in names:
         sk=directory/(role+'.pem'); pk=directory/(role+'.pub')
-        subprocess.run(['/usr/bin/openssl','genpkey','-algorithm','ED25519','-out',str(sk)],check=True)
-        subprocess.run(['/usr/bin/openssl','pkey','-in',str(sk),'-pubout','-out',str(pk)],check=True)
+        subprocess.run([openssl_bin(),'genpkey','-algorithm','ED25519','-out',str(sk)],check=True)
+        subprocess.run([openssl_bin(),'pkey','-in',str(sk),'-pubout','-out',str(pk)],check=True)
         pin=h1.sha(pk.read_bytes()); public[pin]=pk; private[pin]=sk; pins[role]=pin
     return pins,public,private
 

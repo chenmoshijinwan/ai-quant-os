@@ -11,6 +11,8 @@ from replay import digest
 import h1
 import pit
 import rc1
+from trusted_tools import openssl as openssl_bin
+from trusted_tools import requires_linux_isolation
 
 CUTOFF='2026-04-25T01:00:00Z'
 
@@ -19,8 +21,8 @@ class HardeningTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp=tempfile.TemporaryDirectory(); cls.addClassCleanup(cls.tmp.cleanup)
         cls.dir=Path(cls.tmp.name); cls.private=cls.dir/'private.pem'; cls.public=cls.dir/'public.pem'
-        subprocess.run(['/usr/bin/openssl','genpkey','-algorithm','ED25519','-out',str(cls.private)],check=True)
-        subprocess.run(['/usr/bin/openssl','pkey','-in',str(cls.private),'-pubout','-out',str(cls.public)],check=True)
+        subprocess.run([openssl_bin(),'genpkey','-algorithm','ED25519','-out',str(cls.private)],check=True)
+        subprocess.run([openssl_bin(),'pkey','-in',str(cls.private),'-pubout','-out',str(cls.public)],check=True)
         cls.key_pin=h1.sha(cls.public.read_bytes())
 
     def sign(self,kind,p): return h1.sign(kind,p,self.private)
@@ -117,17 +119,21 @@ class HardeningTests(unittest.TestCase):
     def test_mac_fail_closed(self):
         with patch('h1.sys.platform','darwin'):
             with self.assertRaises(Denied): h1.launch('risk')
+    @requires_linux_isolation
     def test_filesystem_canary(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'canary';p.write_text('synthetic')
             self.assertEqual(h1.launch('quantdesk','probe',p),dict(read_denied=True,write_denied=True,uid=65534,fixture_read=True,scratch_write=True,signal_denied=True))
             self.assertEqual(p.read_text(),'synthetic')
+    @requires_linux_isolation
     def test_timeout(self):
         with self.assertRaises(Denied): h1.launch('quantdesk','timeout')
         self.assertEqual(h1.launch('quantdesk')['status'],'accepted')
+    @requires_linux_isolation
     def test_supervisor(self):
         r=h1.run_all();self.assertEqual(r['status'],'complete');self.assertIs(r['orders_enabled'],False)
         self.assertEqual(len(r['reports']),6)
+    @requires_linux_isolation
     def test_launch_from_tmp_root(self):
         import shutil
         import sys

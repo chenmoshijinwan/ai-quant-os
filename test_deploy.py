@@ -26,7 +26,11 @@ class VMTests(unittest.TestCase):
         with self.assertRaisesRegex(v.Refused,'VM_PATH_ALIAS'):v.vm_args(self.paths,self.paths['media'])
     def test_path_injection(self):
         with self.assertRaisesRegex(v.Refused,'QEMU_PATH'):v.vm_args(self.paths,self.p/'bad,readonly=off')
-    def test_pins_match(self): self.assertEqual(v.check_inputs(**self.paths,pins=self.pins),self.paths)
+    def test_pins_match(self): self.assertEqual(v.check_inputs(**self.paths,pins=self.pins),{k:str(Path(p).resolve()) for k,p in self.paths.items()})
+    def test_symlinked_parent_alias(self):
+        # macOS tempdirs live behind /var -> /private/var; the same file via two spellings must still alias.
+        real=Path(self.paths['media']).resolve();link=self.p/'parent-link';link.symlink_to(real.parent,target_is_directory=True)
+        with self.assertRaisesRegex(v.Refused,'VM_PATH_ALIAS'):v.vm_args({**self.paths,'media':str(real)},link/'media')
     def test_pin_wrong(self):
         Path(self.paths['firmware']).write_bytes(b'changed')
         with self.assertRaisesRegex(v.Refused,'FILE_PIN'):v.check_inputs(**self.paths,pins=self.pins)

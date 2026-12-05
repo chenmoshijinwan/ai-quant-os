@@ -20,6 +20,7 @@ from replay import canonical, digest, unique
 import rc1
 import integration as bridge
 import pit
+from trusted_tools import openssl as openssl_bin
 
 ROOT = Path(__file__).resolve().parent
 BASE = 'a87cb94386169a49184772e7bf9c293806ada221'
@@ -48,7 +49,7 @@ def openssl(args, data):
     # Trusted operator environment only. No keys or signing capability in workers.
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / 'message'; p.write_bytes(data)
-        result = subprocess.run(['/usr/bin/openssl', 'pkeyutl', *args, '-rawin', '-in', str(p)],
+        result = subprocess.run([openssl_bin(), 'pkeyutl', *args, '-rawin', '-in', str(p)],
                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                 env={'PATH':'/usr/bin:/bin','LANG':'C'}, timeout=10, check=False)
     require(result.returncode == 0, 'SIGNATURE_DENIED')
@@ -71,7 +72,7 @@ def authenticated(kind, envelope, public_key, pin, key_pin):
     require(len(sig)==64,'ED25519_REQUIRED')
     with tempfile.TemporaryDirectory() as d:
         key=Path(d)/'public.pem'; key.write_bytes(key_bytes)
-        der=subprocess.run(['/usr/bin/openssl','pkey','-pubin','-in',str(key),'-outform','DER'],
+        der=subprocess.run([openssl_bin(),'pkey','-pubin','-in',str(key),'-outform','DER'],
                            stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=10,check=False,
                            env={'PATH':'/usr/bin:/bin','LANG':'C'})
         require(der.returncode==0 and len(der.stdout)==44 and der.stdout.startswith(bytes.fromhex('302a300506032b6570032100')),'ED25519_REQUIRED')

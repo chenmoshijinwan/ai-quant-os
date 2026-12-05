@@ -13,6 +13,7 @@ import h1
 import pit
 import rc1
 import paper
+from trusted_tools import openssl as openssl_bin
 
 BASE = 'eff412bbb1c37615ba0d8d53b9dc8db18e2c7cd0'
 ROLES = ('operator', 'witness', 'clock')
@@ -38,7 +39,7 @@ def keys(public, pins, root_pin):
     for role in ROLES:
         raw = Path(public[role]).read_bytes()
         require(h1.sha(raw) == hex64(pins[role]), 'KEY_PIN')
-        p = subprocess.run(['/usr/bin/openssl', 'pkey', '-pubin', '-outform', 'DER'], input=raw,
+        p = subprocess.run([openssl_bin(), 'pkey', '-pubin', '-outform', 'DER'], input=raw,
                            capture_output=True, timeout=5, env={'PATH':'/usr/bin:/bin','LANG':'C'})
         require(p.returncode == 0 and len(p.stdout) == 44 and p.stdout.startswith(bytes.fromhex('302a300506032b6570032100')), 'KEY_TYPE')
         fingerprints.append(h1.sha(p.stdout))

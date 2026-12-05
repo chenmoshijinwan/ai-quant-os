@@ -7,7 +7,10 @@ import rc2_fair as f
 import rc2_research as r
 from replay import digest
 from gate import Denied
+from trusted_tools import openssl as openssl_bin
+from trusted_tools import requires_linux_isolation
 
+@requires_linux_isolation
 class FairTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -34,8 +37,8 @@ class FairTests(unittest.TestCase):
         import subprocess
         with tempfile.TemporaryDirectory() as d:
             priv=Path(d)/'key';pub=Path(d)/'pub'
-            subprocess.run(['/usr/bin/openssl','genpkey','-algorithm','ED25519','-out',str(priv)],check=True,capture_output=True)
-            subprocess.run(['/usr/bin/openssl','pkey','-in',str(priv),'-pubout','-out',str(pub)],check=True,capture_output=True)
+            subprocess.run([openssl_bin(),'genpkey','-algorithm','ED25519','-out',str(priv)],check=True,capture_output=True)
+            subprocess.run([openssl_bin(),'pkey','-in',str(priv),'-pubout','-out',str(pub)],check=True,capture_output=True)
             z=f.h1.sign('R04-local-supervisor',self.receipt,priv);pin=f.h1.sha(pub.read_bytes())
             self.assertEqual(f.h1.authenticated('R04-local-supervisor',z,pub,digest(z),pin),self.receipt)
             z['payload']=self.tamper('nonce','f'*64)

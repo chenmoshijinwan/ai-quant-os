@@ -26,6 +26,7 @@ import experiment_engine as x
 import rc2_research as r3
 import rc2_risk as r2
 import rc2_data as r1
+from trusted_tools import openssl as openssl_bin
 
 ROOT=Path(__file__).resolve().parent
 VERSION='RC2-R04'
@@ -225,8 +226,8 @@ def run(out):
     # Ephemeral supervisor signing key never enters the worker or delivery package.
     with tempfile.TemporaryDirectory() as d:
         private=Path(d)/'private.pem';pub=out/'supervisor-public.pem'
-        subprocess.run(['/usr/bin/openssl','genpkey','-algorithm','ED25519','-out',str(private)],check=True,capture_output=True);private.chmod(0o600)
-        subprocess.run(['/usr/bin/openssl','pkey','-in',str(private),'-pubout','-out',str(pub)],check=True,capture_output=True)
+        subprocess.run([openssl_bin(),'genpkey','-algorithm','ED25519','-out',str(private)],check=True,capture_output=True);private.chmod(0o600)
+        subprocess.run([openssl_bin(),'pkey','-in',str(private),'-pubout','-out',str(pub)],check=True,capture_output=True)
         payload=dict(registration_pin=pin,candidate_pin=digest(rows),report_pin=report['sha256'],receipts=receipts,scope='local_supervisor_not_external_attestation')
         envelope=h1.sign('R04-local-supervisor',payload,private)
     pins=dict(registration_pin=pin,envelope_pin=digest(envelope),key_pin=h1.sha(pub.read_bytes()));r3.write(out/'attestation.json',envelope);r3.write(out/'pins.json',pins)
