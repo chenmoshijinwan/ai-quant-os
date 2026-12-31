@@ -1,0 +1,25 @@
+name: V4.4 offline regression
+on:
+  push:
+    branches: [dev/v4.4-deterministic-core]
+permissions:
+  contents: read
+jobs:
+  offline-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run standard-library regression tests
+        run: |
+          python3 --version
+          python3 -m unittest -v
+          python3 gate.py
+          python3 replay.py
+          python3 evidence_core.py

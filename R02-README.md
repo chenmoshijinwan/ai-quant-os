@@ -1,0 +1,24 @@
+# V4.5-SYNTHETIC-RC2-R02 — Portfolio risk & execution correctness
+
+## Scope and immutable history
+Base: `70199486d55c23f4c7cea817de40c2d62a29622e` (R01). The legacy RC1/E02 and R01 code and historical reports are preserved unchanged, not promoted to an authorized R02 interface. Run only on synthetic fixtures in a dedicated research environment. No real data, real model, broker, account, order or production deployment is enabled. This is not an external safety certification.
+
+## New interface
+- `rc2_risk.Portfolio(source, path=':memory:', policy=None, config_pin=DEFAULT_PIN)` requires an actual R01 `Source`; source and coverage pins, policy SHA-256 and fixed simulation protocol are journal-bound. Custom policy must be pinned by the caller before use. The policy accessor is read-only, the constructor canonicalizes and copies policy bytes, and replay recomputes the expected configuration on each operation. A caller with arbitrary Python execution is outside this trust boundary.
+- `event(source, day, window, intents, config_pin=DEFAULT_PIN, halt=False)` binds R01 decision and execution envelope hashes. Obtain both envelopes with `source.day_packets(day)`. `apply(event, decision, execution, expected_head)` requires the previously retained head. Store returned `sha256` independently after commit. `audit(expected_head)` fully replays the event ledger in a consistent read transaction. Same-day retries require the current head and identical event/validated packets; conflicting retries fail. A rejected transaction rolls back and does not pretend to have created a durable halt record.
+- Execution uses adverse slippage rounded to integer cents at the close reference; reject nonpositive or out-of-range (low/high inclusive) prices rather than clamping. No claimed actual fill or order book timing. Valid fills obey lot, per-symbol cumulative participation, notional, cash, sellable inventory and position constraints. T+1 assumes consecutive validated synthetic sessions. Cash-basis and P&L conservation checked. Corporate actions, suspension marks and conservative delist writeoffs are preserved. Continuous window NAV, no automatic reset.
+- NORMAL permits compliant buys and sells; drawdown/day loss or marked exposure violations latch REDUCE_ONLY; buy is blocked, valid sell reduces absolute gross market exposure and quantity even if loss threshold stays breached. Fees/notional/participation/lot/T+1 still apply, and sale proceeds must exceed fee. A fee can worsen NAV or exposure ratios despite lower absolute exposure. Operator halt in the daily event or nonpositive NAV latches HALTED, blocks both sides; valuation and corporate actions still proceed if trusted data exists. No auto-unhalt. Data/config/journal corruption fails closed by denying the operation; operator must stop and investigate, rather than assuming a persistent HALTED state after invalid input. Daily event halt is not a real-time kill switch.
+
+## Reproduction
+From the release directory on dedicated Linux:
+```
+python -B rc2_risk.py
+python -B r02_probes.py
+python -B r01_probes.py
+python -B -m unittest -v test_rc2_risk
+python -B -m unittest -v
+```
+A04: original flat bar high/low=1000, RC1 fill=1001, R02 blocks with FILL_OUTSIDE_OHLC. A05: original flat pressure bar reproduced in RC1; initial strict fixture failed R01 because 100-cent prior close equals next session's 100-cent dividend. Retain first probe log; use paired valid bars 1000->120 cents with +/-5 range, volume 100000. Legacy still blocks sale with LOSS_LATCH; R02 blocks new buy, accepts 400 shares at 119 cents, ends at zero gross exposure, NAV 9646176 cents. A06: legacy mutable notional=1 with old hash changes behavior, R02 ignores legacy policy mutation and detects tampered canonical policy bytes. R01 A01-A03 recheck separately. New tests: 49, includes both price bounds, zero slippage, T+1, participation, halt, persistent replay, source/config/checkpoint tampering, transaction rollback, cash conservation, corporate action, suspension and delist. See raw logs for actual results.
+
+## Known limitations / gates
+No guarantee of real execution, liquidity, market rules or profitability. No real-time halt, partial fill, queue or market microstructure. Five sessions and three synthetic symbols only. Independent checkpoint storage/trusted timestamp still not provisioned. If all pins and database are replaced by a trusted caller, cryptographic hashes alone cannot authenticate the original history. Old APIs remain executable for legacy replay; RC2 R03–R05 must bind new research pipeline to R01/R02 exclusively, re-run experiments under new protocol without replacing original RC1 results. A07–A10 unresolved. Mac ARM64 VM, third-party audit, real external witness and cloud CI not verified. Real-data and real-model/production/trading release remains NO-GO.
